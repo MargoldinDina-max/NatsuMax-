@@ -68,8 +68,11 @@ jobs:
           def sub(f, old, new):
               p = pathlib.Path('lib') / f
               s = p.read_text(encoding='utf-8')
-              assert old in s, f'не найдено в {f}: {old}'
-              p.write_text(s.replace(old, new), encoding='utf-8')
+              if old in s:
+                  s = s.replace(old, new)
+              elif new not in s:
+                  raise AssertionError(f'не найдено ни старое, ни новое значение в {f}: {old}')
+              p.write_text(s, encoding='utf-8')
           c = 'core/config/'
           sub(c+'app_liquid_glass.dart', 'enabled = false', 'enabled = true')
           sub(c+'app_visual_style.dart', 'defaultValue: VisualStyle.materialYou', 'defaultValue: VisualStyle.liquidGlass')
