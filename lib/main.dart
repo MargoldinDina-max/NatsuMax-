@@ -96,6 +96,7 @@ import 'frontend/widgets/small_spinner.dart';
 import 'frontend/widgets/theme_reveal.dart';
 import 'frontend/widgets/floating_call_badge.dart';
 import 'frontend/widgets/floating_video_note.dart';
+import 'frontend/widgets/floating_natsuki.dart';
 
 final api = Api();
 final accountModule = AccountModule(api);
@@ -259,6 +260,7 @@ void main(List<String> args) async {
   await ArchivedChatsStore.instance.load();
   await ChatEncryptionStore.instance.load();
   await KometSettings.load();
+  await FloatingNatsuki.load();
   if (KometSettings.ghostMode.value) SelfPresence.markOffline();
   await ContactCache.load();
   final initialFpsOverlay = prefs.getBool('dev_fps_overlay') ?? false;
@@ -1050,6 +1052,7 @@ class KometAppState extends State<KometApp>
                             const Positioned.fill(
                               child: FloatingCallBadgeLayer(),
                             ),
+                            const FloatingNatsukiLayer(),
                             if (fpsOn) const FpsOverlayLayer(),
                           ],
                         );
