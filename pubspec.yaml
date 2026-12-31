@@ -147,6 +147,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+    - assets/natsuki_idle.png
     - assets/komet.png
     - assets/komet_icon.png
     - assets/meteor_icon.png
