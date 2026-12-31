@@ -10,6 +10,12 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add --toolchain stable aarch64-apple-ios
+          cd native/komet_crypto
+          rustup target add aarch64-apple-ios
       - name: NatsuMax
         run: |
           find lib -name '*.arb' -exec perl -CSD -Mutf8 -pi -e 's/^(\s*"[^"]*"\s*:)(.*)$/my($k,$v)=($1,$2); $v=~s#Komet|Комет#NatsuMax#g; "$k$v"/e' {} +
