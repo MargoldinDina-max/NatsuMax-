@@ -34,6 +34,33 @@ jobs:
           find lib -name '*.dart' -exec perl -pi -e 's/seedColor:\s*(?:const\s+)?(?:Color\([^()]*\)|[\w.]+!?)(?=\s*[,)])/seedColor: const Color(0xFFF4A6C0)/g' {} +
           echo "=== ЦВЕТА ==="
           grep -rnE "seedColor|ColorScheme|primaryColor|accentColor" lib --include=*.dart || true
+      - name: Rebrand
+        run: |
+          python3 << 'PY'
+          import base64, pathlib, re, subprocess
+          word = re.compile(r'(?<![A-Za-z0-9_.$/:\-])(?:KometClient|Komet|Комет)(?![A-Za-z0-9_(<\[/\-]|\.[A-Za-z])')
+          for p in [*pathlib.Path('lib').rglob('*.dart'), *pathlib.Path('assets').rglob('*.txt'), *pathlib.Path('assets').rglob('*.md')]:
+              old = p.read_text(encoding='utf-8')
+              new = ''.join(l if l.lstrip().startswith(('import ', 'export ', 'part ', 'class ')) else word.sub('NatsuMax', l) for l in old.splitlines(True))
+              if new != old:
+                  p.write_text(new, encoding='utf-8')
+          data = base64.b64encode(pathlib.Path('natsumax.png').read_bytes()).decode()
+          svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><image width="1024" height="1024" href="data:image/png;base64,' + data + '"/></svg>'
+          print('=== КАРТИНКИ ===')
+          for p in pathlib.Path('assets').rglob('*'):
+              ext = p.suffix.lower()
+              if ext not in ('.png', '.webp', '.jpg', '.svg'):
+                  continue
+              print(p)
+              if not re.search('logo|komet', p.name, re.I):
+                  continue
+              if ext == '.svg':
+                  p.write_text(svg)
+              else:
+                  fmt = {'.png': 'png', '.jpg': 'jpeg', '.webp': 'png'}[ext]
+                  subprocess.run(['sips', '-s', 'format', fmt, 'natsumax.png', '--out', str(p)], check=True)
+              print('  ЗАМЕНЕНО')
+          PY
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
       - run: |
