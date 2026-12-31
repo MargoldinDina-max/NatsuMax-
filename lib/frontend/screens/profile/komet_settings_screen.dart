@@ -7,6 +7,7 @@ import '../../../core/config/komet_settings.dart';
 import '../../../main.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/settings_card.dart';
+import '../../widgets/floating_natsuki.dart';
 
 class KometSettingsScreen extends StatelessWidget {
   const KometSettingsScreen({super.key});
@@ -18,7 +19,7 @@ class KometSettingsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: cs.surface,
       appBar: ConnectionTitleBar(
-        titleText: 'Komet',
+        titleText: 'NatsuMax',
         backgroundColor: cs.surface,
       ),
       body: SafeArea(
@@ -27,6 +28,26 @@ class KometSettingsScreen extends StatelessWidget {
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
           children: [
+            const SectionHeader(
+              'Нацуки',
+              padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
+              fontSize: 14,
+            ),
+            SettingsCard(
+              children: [
+                ValueListenableBuilder<bool>(
+                  valueListenable: FloatingNatsuki.enabled,
+                  builder: (context, value, _) => SettingsToggleTile(
+                    icon: Symbols.toys,
+                    label: 'Мини-Нацуки',
+                    subtitle: 'Показывать Нацуки поверх экранов. Её можно двигать пальцем.',
+                    value: value,
+                    onChanged: FloatingNatsuki.setEnabled,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
             const SectionHeader(
               'Сообщения',
               padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
