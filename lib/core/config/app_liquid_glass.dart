@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AppLiquidGlass {
-  static const bool enabled = false;
+  static const bool enabled = true;
 
   static const double blurSigma = 0;
   static const double spread = 1;
