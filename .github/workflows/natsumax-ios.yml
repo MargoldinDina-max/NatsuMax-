@@ -1,0 +1,40 @@
+name: NatsuMax iOS
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: NatsuMax
+        run: |
+          find lib -name '*.arb' -exec perl -CSD -Mutf8 -pi -e 's/^(\s*"[^"]*"\s*:)(.*)$/$1.($2 =~ s#Komet|Комет#NatsuMax#gr)/e' {} +
+          perl -pi -e 's#<string>Komet</string>#<string>NatsuMax</string>#g' ios/Runner/Info.plist
+          echo "=== ГДЕ КНОПКИ ==="
+          grep -rnE "Komet|Комет|бновлени" lib --include=*.dart --include=*.arb | grep -vE "import |\.g\.dart|app_localizations" || true
+      - name: Icon
+        run: |
+          for f in ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png; do
+            w=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
+            h=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')
+            sips -z "$h" "$w" natsumax.png --out "$f"
+          done
+      - name: Pink
+        run: |
+          find lib -name '*.dart' -exec perl -pi -e 's/seedColor:\s*(?:const\s+)?(?:Color\([^()]*\)|[\w.]+!?)(?=\s*[,)])/seedColor: const Color(0xFFF4A6C0)/g' {} +
+          echo "=== ЦВЕТА ==="
+          grep -rnE "seedColor|ColorScheme|primaryColor|accentColor" lib --include=*.dart || true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - run: |
+          mkdir Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r NatsuMax.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NatsuMax
+          path: NatsuMax.ipa
