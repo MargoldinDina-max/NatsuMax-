@@ -19,7 +19,7 @@ class AppComposerBackground {
 
   static final _setting = PersistedEnum<ComposerBackground>(
     prefKey: prefKey,
-    defaultValue: ComposerBackground.standard,
+    defaultValue: ComposerBackground.liquidGlass,
     encode: (value) => value.name,
     decode: _parse,
   );
