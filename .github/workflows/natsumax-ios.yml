@@ -12,7 +12,7 @@ jobs:
           channel: stable
       - name: NatsuMax
         run: |
-          find lib -name '*.arb' -exec perl -CSD -Mutf8 -pi -e 's/^(\s*"[^"]*"\s*:)(.*)$/$1.($2 =~ s#Komet|Комет#NatsuMax#gr)/e' {} +
+          find lib -name '*.arb' -exec perl -CSD -Mutf8 -pi -e 's/^(\s*"[^"]*"\s*:)(.*)$/my($k,$v)=($1,$2); $v=~s#Komet|Комет#NatsuMax#g; "$k$v"/e' {} +
           perl -pi -e 's#<string>Komet</string>#<string>NatsuMax</string>#g' ios/Runner/Info.plist
           echo "=== ГДЕ КНОПКИ ==="
           grep -rnE "Komet|Комет|бновлени" lib --include=*.dart --include=*.arb | grep -vE "import |\.g\.dart|app_localizations" || true
