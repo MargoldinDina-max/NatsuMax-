@@ -69,8 +69,8 @@ class _FloatingNatsukiLayerState extends State<FloatingNatsukiLayer>
 
   Offset _clamp(Offset value, Size bounds) {
     return Offset(
-      value.dx.clamp(0.0, math.max(0.0, bounds.width - _size.width)),
-      value.dy.clamp(0.0, math.max(0.0, bounds.height - _size.height)),
+      value.dx.clamp(0.0, math.max(0.0, bounds.width - _size.width)).toDouble(),
+      value.dy.clamp(0.0, math.max(0.0, bounds.height - _size.height)).toDouble(),
     );
   }
 
