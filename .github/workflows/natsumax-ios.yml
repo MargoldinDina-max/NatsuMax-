@@ -61,6 +61,43 @@ jobs:
                   subprocess.run(['sips', '-s', 'format', fmt, 'natsumax.png', '--out', str(p)], check=True)
               print('  ЗАМЕНЕНО')
           PY
+      - name: Glass
+        run: |
+          python3 << 'PY'
+          import pathlib, re
+          def sub(f, old, new):
+              p = pathlib.Path('lib') / f
+              s = p.read_text(encoding='utf-8')
+              assert old in s, f'не найдено в {f}: {old}'
+              p.write_text(s.replace(old, new), encoding='utf-8')
+          c = 'core/config/'
+          sub(c+'app_liquid_glass.dart', 'enabled = false', 'enabled = true')
+          sub(c+'app_visual_style.dart', 'defaultValue: VisualStyle.materialYou', 'defaultValue: VisualStyle.liquidGlass')
+          sub(c+'app_visual_style.dart', 'values, val, VisualStyle.materialYou', 'values, val, VisualStyle.liquidGlass')
+          sub(c+'app_nav_pill_style.dart', 'defaultValue: NavPillStyle.glossy', 'defaultValue: NavPillStyle.liquidGlass')
+          sub(c+'app_nav_pill_style.dart', 'values, val, NavPillStyle.glossy', 'values, val, NavPillStyle.liquidGlass')
+          sub(c+'app_chat_chrome.dart', 'ChatChromeStyle.none', 'ChatChromeStyle.liquidGlass')
+          p = pathlib.Path('lib/'+c+'app_composer_background.dart')
+          s, n = re.subn(r'(defaultValue: |values, \w+, )ComposerBackground\.\w+', r'\1ComposerBackground.liquidGlass', p.read_text())
+          assert n, 'composer'
+          p.write_text(s)
+          sub('frontend/widgets/adaptive_shell.dart', 'final update = await UpdateChecker.check();', 'return;\n    final update = await UpdateChecker.check();')
+          sub('frontend/screens/chats/chat_list_screen.dart', 'if (!banner.isUpdate) return;', 'return;')
+          p = pathlib.Path('lib/frontend/screens/profile/settings_tab.dart')
+          s, n = re.subn(r' *_SettingsItem\(\s*icon: Symbols\.system_update,.*?: _checkForUpdates,\s*\),\n', '', p.read_text(encoding='utf-8'), flags=re.S)
+          assert n == 1, 'кнопка обновления'
+          s, n = re.subn(r"('assets/komet\.png',\s*width: 22,\s*height: 22,)\s*color: cs\.onSurfaceVariant,", r'\1', s)
+          assert n == 1, 'значок в настройках'
+          p.write_text(s, encoding='utf-8')
+          p = pathlib.Path('lib/frontend/screens/auth/login_screen.dart')
+          s, n = re.subn(r"('assets/komet\.png',\s*height: )80,\s*color: cs\.onSurface,", r'\g<1>120,', p.read_text(encoding='utf-8'))
+          assert n == 1, 'логотип'
+          p.write_text(s, encoding='utf-8')
+          PY
+      - name: BundleID
+        run: |
+          perl -pi -e 's/(PRODUCT_BUNDLE_IDENTIFIER = )"?[^;"]*?(\.RunnerTests|\.[A-Za-z]*(?:Extension|Widget|Service)[A-Za-z]*)?"?;/$1com.natsumax.app$2;/' ios/Runner.xcodeproj/project.pbxproj
+          grep PRODUCT_BUNDLE_IDENTIFIER ios/Runner.xcodeproj/project.pbxproj
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
       - run: |
