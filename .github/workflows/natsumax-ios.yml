@@ -118,6 +118,19 @@ jobs:
           PY
           plutil -replace NSFaceIDUsageDescription -string "Вход в NatsuMax" ios/Runner/Info.plist
           flutter pub add local_auth
+      - name: Supabase
+        run: |
+          python3 << 'PY'
+          import pathlib
+          p = pathlib.Path('lib/frontend/screens/profile/komet_settings_screen.dart')
+          s = p.read_text(encoding='utf-8')
+          old = 'const Card(child: NatsuLockSettings()),'
+          imp = "import '../../../natsu_lock.dart';"
+          assert s.count(old) == 1 and s.count(imp) == 1, 'настройки'
+          tile = old + "\n            Card(child: ListTile(title: const Text('Юзернейм и бейджики'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NatsuNamesScreen())))),"
+          s = s.replace(old, tile).replace(imp, imp + "\nimport '../../../natsu_supabase.dart';")
+          p.write_text(s, encoding='utf-8')
+          PY
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
       - run: |
