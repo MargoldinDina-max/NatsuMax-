@@ -266,6 +266,19 @@ jobs:
               row = 'Column(mainAxisSize: MainAxisSize.min, children: [Row(mainAxisSize: MainAxisSize.min, children: [Flexible(child: ' + inner + '), const SizedBox(width: 12), NatsuUsernameCard(_profile?.id, compact: true), const SizedBox(width: 12)]), NatsuExtraNames(_profile?.id)]),\n'
               return s[:i] + row + s[e:]
           edit('screens/profile/settings_tab.dart', header)
+          TG = 'https://t.me/NatsukiMax'
+          def dialog(s):
+              old = '_startUpdate(context, info);'
+              assert s.count(old) == 1, 'диалог обновления'
+              s = s.replace(old, "openExternalUrl(context, '" + TG + "');")
+              return s
+          edit('widgets/update_dialog.dart', dialog)
+          def informer(s):
+              old = 'final url = banner.url?.trim();'
+              assert s.count(old) == 1, 'баннер обновления'
+              new = "final text = (banner.title + ' ' + banner.description + ' ' + (banner.url ?? '')).toLowerCase();\n    final url = text.contains('обнов') || text.contains('komet') ? '" + TG + "' : banner.url?.trim();"
+              return s.replace(old, new)
+          edit('screens/chats/chat_list_screen.dart', informer)
           PY
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
