@@ -122,14 +122,86 @@ jobs:
         run: |
           python3 << 'PY'
           import pathlib
-          p = pathlib.Path('lib/frontend/screens/profile/komet_settings_screen.dart')
-          s = p.read_text(encoding='utf-8')
-          old = 'const Card(child: NatsuLockSettings()),'
-          imp = "import '../../../natsu_lock.dart';"
-          assert s.count(old) == 1 and s.count(imp) == 1, 'настройки'
-          tile = old + "\n            Card(child: ListTile(title: const Text('Юзернейм и бейджики'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NatsuNamesScreen())))),"
-          s = s.replace(old, tile).replace(imp, imp + "\nimport '../../../natsu_supabase.dart';")
-          p.write_text(s, encoding='utf-8')
+          import re
+          import os
+          def close(s, i):
+              d = 0
+              for j in range(s.index('(', i), len(s)):
+                  d += {'(': 1, ')': -1}.get(s[j], 0)
+                  if d == 0:
+                      return j + 1
+          def edit(f, fn):
+              p = pathlib.Path('lib/frontend') / f
+              s = fn(p.read_text(encoding='utf-8'))
+              m = re.search(r"^part of '([^']+)';", s, re.M)
+              lib = pathlib.Path(os.path.normpath(p.parent / m[1])) if m else p
+              if m:
+                  p.write_text(s, encoding='utf-8')
+                  s = lib.read_text(encoding='utf-8')
+              imp = "import '" + os.path.relpath('lib/natsu_supabase.dart', lib.parent) + "';\n"
+              if imp not in s:
+                  s = s.replace('import ', imp + 'import ', 1)
+              lib.write_text(s, encoding='utf-8')
+          def before(pattern, new, count):
+              def fn(s):
+                  s, n = re.subn(pattern, lambda m: new + '\n' + m[0], s)
+                  assert n == count, (pattern, n)
+                  return s
+              return fn
+          def after(pattern, new):
+              def fn(s):
+                  m = re.search(pattern, s)
+                  assert m, pattern
+                  e = close(s, m.start())
+                  return s[:e] + ',\n' + new + s[e:]
+              return fn
+          def bubble(s):
+              m = re.search(r'child: (Text\(\s*name,\s*maxLines: 1,)', s[s.index('Widget _buildSenderHeader'):])
+              assert m, 'пузырь'
+              i = s.index('Widget _buildSenderHeader') + m.start(1)
+              e = close(s, i)
+              return s[:i] + 'Row(mainAxisSize: MainAxisSize.min, children: [Flexible(child: ' + s[i:e] + '), NatsuBadges(message.senderId)])' + s[e:]
+          edit('widgets/message_bubble.dart', bubble)
+          edit('screens/chats/chat/view/chat_header.dart', before(r'if \(isOfficial\) \.\.\.\[', "if (chatType == 'DIALOG' && chatId != 0) NatsuBadges(chatId ^ myId),", 2))
+          def chats(s):
+              s = before(r'if \(isVerified\) \.\.\.\[', 'NatsuBadges(natsuId),', 1)(s)
+              for old, new in [('bool isVerified = false,', 'int? natsuId,'), ('isVerified: isVerified,', 'natsuId: secondId,')]:
+                  assert s.count(old) == 1, old
+                  s = s.replace(old, old + '\n' + new)
+              return s
+          edit('screens/chats/chat_list_screen.dart', chats)
+          edit('screens/contacts/contacts_tab.dart', before(r'if \(contact\.isVerified\) \.\.\.\[', 'NatsuBadges(contact.id),', 1))
+          edit('screens/chats/chat_info_screen.dart', before(r'SizedBox\(\s*width: hasToggle \? 30 : 0,', "NatsuBadges(widget.chatType == 'DIALOG' ? _otherId : null),", 1))
+          edit('screens/chats/chat_info_screen.dart', after(r'Text\(\s*name,\s*style: TextStyle\(\s*color: cs\.onSurface,\s*fontSize: 15,', 'NatsuBadges(member.id)'))
+          edit('screens/profile/settings_tab.dart', after(r'_headerAligned\(\s*pt,\s*Text\(\s*name,', 'NatsuBadges(_profile?.id, showName: true)'))
+          def insert(s, old, new, after=False):
+              assert s.count(old) == 1, old
+              return s.replace(old, old + new if after else new + old)
+          edit('screens/profile/edit_profile_screen.dart', lambda s: insert(s, 'const SizedBox(height: 120),', 'const SizedBox(height: 12),\nconst NatsuUsernameField(),\n'))
+          s = pathlib.Path('lib/frontend/screens/profile/edit_profile_screen.dart').read_text()
+          pathlib.Path('lib/frontend/screens/profile/edit_profile_screen.dart').write_text(s.replace('BorderRadius.circular(12)', 'BorderRadius.circular(20)'))
+          def info(s):
+              s = insert(s, 'body: _isLoading', 'body: Column(children: [const NatsuAdminCard(), Expanded(child: _isLoading)]),\n') if False else s
+              assert s.count('body: _isLoading') == 1
+              s = s.replace('body: _isLoading', 'body: Column(children: [const NatsuAdminCard(), Expanded(child: _isLoading')
+              s, n = re.subn(r': _buildContent\(cs, l10n!\),', ': _buildContent(cs, l10n!))]),', s)
+              assert n == 1, 'info'
+              return s
+          edit('screens/profile/info_screen.dart', info)
+          def menu(s):
+              s, n = re.subn(r'entries\.add\(\(\s*icon: Symbols\.delete,\s*label: l10n\.chatInfoMenuDeleteChat,', lambda m: "if (_myId == natsuAdminId && _otherId != null) {\nentries.add((icon: Symbols.verified, label: 'Выдать бейджик', destructive: false, onTap: () => natsuBadgeSheet(context, _otherId!)));\n}\n" + m[0], s)
+              assert n == 1, 'меню'
+              return insert(s, 'return PopupMenuButton<VoidCallback>(', '\nshape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),', after=True)
+          edit('screens/chats/chat_info_screen.dart', menu)
+          edit('screens/profile/edit_profile_screen.dart', lambda s: insert(s, 'const NatsuUsernameField(),', '\nconst SizedBox(height: 12),\nconst NatsuBannerField(),', after=True))
+          def banner(who):
+              def fn(s):
+                  s, n = re.subn(r'children: \[(?=\s*Positioned\.fromRect\(\s*rect: avatarRect)', lambda m: m[0] + '\nPositioned(left: 0, right: 0, top: 0, height: 190, child: NatsuBanner(' + who + ')),', s, count=1)
+                  assert n == 1, 'баннер'
+                  return s
+              return fn
+          edit('screens/chats/chat_info_screen.dart', banner("widget.chatType == 'DIALOG' ? _otherId : null"))
+          edit('screens/profile/settings_tab.dart', banner('_profile?.id'))
           PY
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
