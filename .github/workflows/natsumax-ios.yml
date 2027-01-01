@@ -237,9 +237,20 @@ jobs:
           p.write_text(s.replace(old, 'child: NatsuTheme(child: NatsuLockGate(child: child ?? const SizedBox.shrink())),'), encoding='utf-8')
           for p in pathlib.Path('lib/frontend').rglob('*.dart'):
               s = p.read_text(encoding='utf-8')
-              new = re.sub(r'(BorderRadius|Radius)\.circular\((\d+)\)', lambda m: m[1] + '.circular(22)' if 8 <= int(m[2]) < 22 else m[0], s)
+              new = re.sub(r'(BorderRadius|Radius)\.circular\((\d+)\)', lambda m: m[1] + '.circular(28)' if 4 <= int(m[2]) < 28 else m[0], s)
+              new = new.replace('OutlineInputBorder()', 'OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(28)))')
               if new != s:
                   p.write_text(new, encoding='utf-8')
+          edit('screens/chats/chat_info_screen.dart', lambda s: insert(s, "final bio =\n            (_contactData?.raw['description']", 'items.add(NatsuUsernameCard(_otherId));\n        '))
+          def own(s):
+              s = s.replace('NatsuBadges(_profile?.id, showName: true)', 'NatsuBadges(_profile?.id)')
+              return after(r'_headerAligned\(\s*pt,\s*phoneMissing', 'NatsuUsernameCard(_profile?.id, compact: true)')(s)
+          edit('screens/profile/settings_tab.dart', own)
+          def search(s):
+              old = 'body: _buildBody(cs, query, hasResults),'
+              assert s.count(old) == 1, 'поиск'
+              return s.replace(old, 'body: Column(children: [NatsuSearch(query), Expanded(child: _buildBody(cs, query, hasResults))]),')
+          edit('screens/chats/search_screen.dart', search)
           PY
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
