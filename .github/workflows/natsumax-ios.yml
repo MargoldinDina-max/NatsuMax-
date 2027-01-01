@@ -202,6 +202,44 @@ jobs:
               return fn
           edit('screens/chats/chat_info_screen.dart', banner("widget.chatType == 'DIALOG' ? _otherId : null"))
           edit('screens/profile/settings_tab.dart', banner('_profile?.id'))
+          def wrap(f, pattern, who, count=1, start=None):
+              def fn(s):
+                  pos = s.index(start) if start else 0
+                  for _ in range(count):
+                      m = re.compile(pattern).search(s, pos)
+                      assert m, (f, pattern)
+                      i = m.start(1)
+                      e = close(s, i)
+                      new = 'NatsuColor(' + who + ', ' + s[i:e] + ')'
+                      s = s[:i] + new + s[e:]
+                      pos = i + len(new)
+                  return s
+              edit(f, fn)
+          wrap('widgets/message_bubble.dart', r'Flexible\(child: (Text\(\s*name,)', 'message.senderId')
+          wrap('screens/chats/chat/view/chat_header.dart', r'child: (Text\(\s*name,\s*style: nameStyle,)', "chatType == 'DIALOG' && chatId != 0 ? chatId ^ myId : null", count=2)
+          wrap('screens/chats/chat_list_screen.dart', r'Flexible\(\s*child: (Text\(\s*name,)', 'natsuId', start='int? natsuId,')
+          wrap('screens/contacts/contacts_tab.dart', r'(Text\(\s*nameToDisplay,)', 'contact.id')
+          wrap('screens/chats/chat_info_screen.dart', r'child: (Text\(\s*custom,)', "widget.chatType == 'DIALOG' ? _otherId : null")
+          wrap('screens/chats/chat_info_screen.dart', r'(Text\(\s*name,\s*style: TextStyle\(\s*color: cs\.onSurface,\s*fontSize: 15,)', 'member.id')
+          wrap('screens/profile/settings_tab.dart', r'(Text\(\s*name,\s*style: TextStyle\(\s*color: nameColor,)', '_profile?.id')
+          edit('screens/profile/edit_profile_screen.dart', lambda s: insert(s, 'const NatsuBannerField(),', '\nconst NatsuColorField(),', after=True))
+          def mod(s):
+              s = insert(s, 'const Card(child: NatsuLockSettings()),', 'const NatsuModHeader(),\n')
+              s, n = re.subn(r'\n\s*\],\s*\),\s*\),\s*\);\s*\}\s*Future<void> _setGhostMode', lambda m: '\nconst NatsuModFooter(),' + m[0], s)
+              assert n == 1, 'низ настроек'
+              return s
+          edit('screens/profile/komet_settings_screen.dart', mod)
+          p = pathlib.Path('lib/main.dart')
+          s = p.read_text(encoding='utf-8')
+          s = insert(s, "import 'natsu_lock.dart';", "\nimport 'natsu_supabase.dart';", after=True)
+          old = 'child: NatsuLockGate(child: child ?? const SizedBox.shrink()),'
+          assert s.count(old) == 1
+          p.write_text(s.replace(old, 'child: NatsuTheme(child: NatsuLockGate(child: child ?? const SizedBox.shrink())),'), encoding='utf-8')
+          for p in pathlib.Path('lib/frontend').rglob('*.dart'):
+              s = p.read_text(encoding='utf-8')
+              new = re.sub(r'(BorderRadius|Radius)\.circular\((\d+)\)', lambda m: m[1] + '.circular(22)' if 8 <= int(m[2]) < 22 else m[0], s)
+              if new != s:
+                  p.write_text(new, encoding='utf-8')
           PY
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
