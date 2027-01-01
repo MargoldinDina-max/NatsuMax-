@@ -251,6 +251,21 @@ jobs:
               assert s.count(old) == 1, 'поиск'
               return s.replace(old, 'body: Column(children: [NatsuSearch(query), Expanded(child: _buildBody(cs, query, hasResults))]),')
           edit('screens/chats/search_screen.dart', search)
+          def header(s):
+              for line in ('NatsuBadges(_profile?.id),\n', 'NatsuUsernameCard(_profile?.id, compact: true),'):
+                  assert s.count(line) == 1, line
+                  s = s.replace(line, '')
+              i = s.index('NatsuColor(_profile?.id,')
+              e = close(s, i)
+              s = s[:i] + 'Row(mainAxisSize: MainAxisSize.min, children: [Flexible(child: ' + s[i:e] + '), NatsuBadges(_profile?.id)])' + s[e:]
+              m = re.search(r'_headerAligned\(\s*pt,\s*(phoneMissing)', s)
+              assert m, 'номер'
+              i = m.start(1)
+              e = close(s, m.start()) - 1
+              inner = s[i:e].rstrip().rstrip(',')
+              row = 'Column(mainAxisSize: MainAxisSize.min, children: [Row(mainAxisSize: MainAxisSize.min, children: [Flexible(child: ' + inner + '), const SizedBox(width: 12), NatsuUsernameCard(_profile?.id, compact: true), const SizedBox(width: 12)]), NatsuExtraNames(_profile?.id)]),\n'
+              return s[:i] + row + s[e:]
+          edit('screens/profile/settings_tab.dart', header)
           PY
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
