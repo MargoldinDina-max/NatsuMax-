@@ -279,6 +279,14 @@ jobs:
               new = "final text = (banner.title + ' ' + banner.description + ' ' + (banner.url ?? '')).toLowerCase();\n    final url = text.contains('обнов') || text.contains('komet') ? '" + TG + "' : banner.url?.trim();"
               return s.replace(old, new)
           edit('screens/chats/chat_list_screen.dart', informer)
+          p = pathlib.Path('lib/core/utils/update_checker.dart')
+          s = p.read_text(encoding='utf-8')
+          p.write_text(insert(s, 'static Future<AppUpdateInfo?> fetchLatest() async {', '\n    return null; // обновления отключены', after=True), encoding='utf-8')
+          def nobanner(s):
+              old = 'child: banner == null\n'
+              assert s.count(old) == 1, 'плашка'
+              return s.replace(old, "child: banner == null || RegExp('обнов|komet', caseSensitive: false).hasMatch('${banner.title} ${banner.description} ${banner.url}')\n")
+          edit('screens/chats/chat_list_screen.dart', nobanner)
           PY
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
