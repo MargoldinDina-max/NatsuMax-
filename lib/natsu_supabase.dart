@@ -119,9 +119,13 @@ class NatsuUsernameCard extends StatelessWidget {
         if (compact) {
           return GestureDetector(
               onTap: copy,
-              child: Text('@$name',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: cs.primary, fontSize: 14)));
+              child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(28)),
+                  child: Text('@$name',
+                      style: TextStyle(color: cs.primary, fontSize: 14))));
         }
         return Card(
           margin: const EdgeInsets.symmetric(vertical: 6),
@@ -169,9 +173,9 @@ class NatsuBadges extends StatelessWidget {
           child: Padding(padding: const EdgeInsets.only(left: 3), child: child),
         );
     return [
-      tap(_icon(pinned, 16)),
+      tap(_icon(pinned, 19)),
       if (list.length > 1)
-        tap(Image.memory(_collPng, width: 16, height: 16, gaplessPlayback: true)),
+        tap(Image.memory(_collPng, width: 19, height: 19, gaplessPlayback: true)),
     ];
   }
 
@@ -648,12 +652,28 @@ class _BannerState extends State<NatsuBannerField> with _Busy {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SizedBox(height: 120, child: NatsuBanner(_id)),
-        button('Выбрать баннер', _pick),
-        button('Убрать баннер', () => _send(null)),
-        if (note != null) Text(note!),
+  Widget build(BuildContext context) => _section(context, 'Баннер', [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: Container(
+            height: 120,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            child: Stack(fit: StackFit.expand, children: [
+              const Center(child: Icon(Icons.image_outlined, size: 32)),
+              NatsuBanner(_id),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: button('Выбрать', _pick)),
+          const SizedBox(width: 10),
+          Expanded(
+              child: OutlinedButton(
+                  onPressed: busy ? null : () => run(() => _send(null)),
+                  child: const Text('Убрать'))),
+        ]),
+        if (note != null) Text(note!, textAlign: TextAlign.center),
       ]);
 }
 
@@ -769,9 +789,8 @@ class _ColorState extends State<NatsuColorField> with _Busy {
   }
 
   @override
-  Widget build(BuildContext context) => Column(children: [
-        const Text('Цвет ника'),
-        Wrap(spacing: 10, children: [
+  Widget build(BuildContext context) => _section(context, 'Цвет ника', [
+        Wrap(alignment: WrapAlignment.spaceEvenly, runSpacing: 4, children: [
           for (final c in _palette)
             IconButton(
               icon: Icon(Icons.circle, color: Color(c), size: 32),
@@ -937,3 +956,16 @@ class _NamesSheetState extends State<_NamesSheet> with _Busy {
         ),
       );
 }
+
+/// Одинаковая карточка-раздел для настроек профиля.
+Widget _section(BuildContext context, String title, List<Widget> children) => Card(
+      margin: const EdgeInsets.only(top: 4),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          ...children,
+        ]),
+      ),
+    );
